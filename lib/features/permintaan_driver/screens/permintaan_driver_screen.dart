@@ -17,8 +17,6 @@ class PermintaanDriverScreen extends StatefulWidget {
   State<PermintaanDriverScreen> createState() => _PermintaanDriverScreenState();
 }
 
-enum HariKerja { hariIni, besok }
-
 /// Satu baris "Barang/Dokumen yang dibawa".
 class _DetailItem {
   String spk = '';
@@ -56,7 +54,15 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
   String? _tipeJadwal;
   TimeOfDay _jamKerja = const TimeOfDay(hour: 8, minute: 0);
   String? _status;
-  HariKerja _hariKerja = HariKerja.hariIni;
+  /// Batas tanggal kerja: hari H s/d H+7. Harus sama dengan
+  /// MAX_HARI_TGLKERJA di gogo_backend/services/permintaan.service.js.
+  static const int _maxHariTglKerja = 7;
+
+  /// Tanggal kerja (tanpa jam), disimpan ke pd_tglkerja.
+  DateTime _tglKerja = DateUtils.dateOnly(DateTime.now());
+
+  /// Tanggal kerja sama dengan tanggal permintaan (hari ini menurut server).
+  bool get _isKerjaHariIni => DateUtils.isSameDay(_tglKerja, _tanggalPermintaan);
 
   @override
   void initState() {
@@ -89,7 +95,8 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
   void _updateTipeJadwal() {
     String newTipeJadwal;
 
-    if (_hariKerja == HariKerja.besok) {
+    if (!_isKerjaHariIni) {
+      // Dijadwalkan untuk hari berikutnya atau lebih
       newTipeJadwal = 'Terjadwal';
     } else {
       final jam = _waktuPermintaan.hour;
@@ -118,11 +125,17 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
       final data = json.decode(response.body);
 
       if (response.statusCode == 200 && data['success'] == true) {
-        final serverDateTime = DateTime.parse(data['server_time']).toLocal();
+        // server_local = jam dinding server tanpa zona waktu, di-parse apa
+        // adanya (tanpa toLocal) supaya tidak terpengaruh zona waktu device.
+        // Fallback ke server_time hanya untuk backend versi lama.
+        final serverDateTime = data['server_local'] != null
+            ? DateTime.parse(data['server_local'])
+            : DateTime.parse(data['server_time']).toLocal();
         if (!mounted) return;
         setState(() {
           _tanggalPermintaan = serverDateTime;
           _waktuPermintaan = TimeOfDay.fromDateTime(serverDateTime);
+          _tglKerja = DateUtils.dateOnly(serverDateTime);
           _isLoading = false;
           _loadError = null;
         });
@@ -145,6 +158,20 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
       _loadError = null;
     });
     _fetchInitialData();
+  }
+
+  Future<void> _pilihTglKerja() async {
+    final hariIni = DateUtils.dateOnly(_tanggalPermintaan);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _tglKerja,
+      firstDate: hariIni, // tidak boleh mundur ke tanggal lampau
+      lastDate: hariIni.add(const Duration(days: _maxHariTglKerja)),
+      helpText: 'Pilih Tanggal Kerja',
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _tglKerja = DateUtils.dateOnly(picked));
+    _updateTipeJadwal();
   }
 
   // ---------- Detail (Barang/Dokumen yang dibawa) ----------
@@ -175,11 +202,6 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
 
     setState(() => _isSaving = true);
 
-    DateTime tglKerja = _tanggalPermintaan;
-    if (_hariKerja == HariKerja.besok) {
-      tglKerja = tglKerja.add(const Duration(days: 1));
-    }
-
     final items = _items
         .where((i) => !i.isKosong)
         .map((i) => {
@@ -203,7 +225,7 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
       'pd_jamminta':
           '${_waktuPermintaan.hour.toString().padLeft(2, '0')}:${_waktuPermintaan.minute.toString().padLeft(2, '0')}:00',
       'pd_userpeminta': widget.user.nama,
-      'pd_tglkerja': DateFormat('yyyy-MM-dd').format(tglKerja),
+      'pd_tglkerja': DateFormat('yyyy-MM-dd').format(_tglKerja),
       'items': items,
     };
 
@@ -409,6 +431,18 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
             value!.isEmpty ? 'Uraian tidak boleh kosong' : null,
       ),
       const SizedBox(height: 16),
+      InkWell(
+        onTap: _pilihTglKerja,
+        child: InputDecorator(
+          decoration: const InputDecoration(
+            labelText: 'Tanggal Kerja',
+            border: OutlineInputBorder(),
+            suffixIcon: Icon(Icons.calendar_today),
+          ),
+          child: Text(DateFormat('dd/MM/yyyy').format(_tglKerja)),
+        ),
+      ),
+      const SizedBox(height: 16),
       const Text('Jam Kerja'),
       Row(
         children: [
@@ -423,27 +457,11 @@ class _PermintaanDriverScreenState extends State<PermintaanDriverScreen> {
               }
             },
           ),
-          Radio<HariKerja>(
-              value: HariKerja.hariIni,
-              groupValue: _hariKerja,
-              onChanged: (v) => setState(() {
-                    _hariKerja = v!;
-                    _updateTipeJadwal();
-                  })),
-          const Text('Hari Ini'),
-          Radio<HariKerja>(
-              value: HariKerja.besok,
-              groupValue: _hariKerja,
-              onChanged: (v) => setState(() {
-                    _hariKerja = v!;
-                    _updateTipeJadwal();
-                  })),
-          const Text('Besok'),
         ],
       ),
       const SizedBox(height: 16),
       DropdownButtonFormField<String>(
-        value: _status,
+        initialValue: _status,
         decoration: const InputDecoration(
             labelText: 'Status', border: OutlineInputBorder()),
         items: ['Top Urgent', 'Urgent', 'Tidak'].map((String value) {

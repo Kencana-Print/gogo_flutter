@@ -19,6 +19,7 @@ import '../../kegiatan/screens/check_in_screen.dart';
 import '../../kegiatan/screens/check_out_list_screen.dart';
 import '../../kendaraan/screens/daftar_kendaraan_screen.dart';
 import '../../update_info/screens/update_info_list_screen.dart';
+import '../../update_status/screens/update_status_screen.dart';
 import '../../../core/providers/theme_provider.dart';
 import '../../job/screens/daftar_job_batal_screen.dart';
 import '../../../../config.dart';
@@ -52,12 +53,14 @@ class _MenuScreenState extends State<MenuScreen> {
   }
 
   void _startNotificationTimer() {
+    if (kIsWeb) return;
     _notificationTimer = Timer.periodic(const Duration(minutes: 1), (timer) {
       _fetchNotifications();
     });
   }
 
   Future<void> _fetchNotifications() async {
+    if (kIsWeb) return;
     final userKode = widget.user.kode;
     try {
       final response = await http.get(
@@ -246,6 +249,16 @@ class _MenuScreenState extends State<MenuScreen> {
             ),
       },
       {
+        'icon': Icons.edit_note_outlined,
+        'title': 'Update Status',
+        'onTap': () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UpdateStatusScreen(user: widget.user),
+              ),
+            ),
+      },
+      {
         'icon': Icons.info_outline,
         'title': 'Update Info',
         'onTap': () => Navigator.push(
@@ -276,7 +289,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
       },
       child: Scaffold(

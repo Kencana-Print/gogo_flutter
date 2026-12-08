@@ -82,7 +82,7 @@ class _SelectKendaraanScreenState extends State<SelectKendaraanScreen> {
     }
 
     if (_kendaraanList.isEmpty) {
-      return EmptyStateWidget(
+      return const EmptyStateWidget(
         lottieAsset: 'assets/animations/empty_animation.json',
         title: 'Data Tidak Ditemukan',
         message: 'Tidak ada kendaraan yang cocok dengan pencarian Anda.',

@@ -131,9 +131,26 @@ class _CheckInScreenState extends State<CheckInScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Check In berhasil!')),
           );
+        } else {
+          // Misal: permintaan sudah di-cek in orang lain / dibatalkan
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(data['message'] ?? 'Gagal menyimpan check in.'),
+              backgroundColor: Colors.red,
+            ),
+          );
         }
       }
-    } catch (e) { /* Handle error */ } finally {
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak dapat terhubung. Periksa koneksi Anda.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
       if (mounted) setState(() => _isSaving = false);
     }
   }

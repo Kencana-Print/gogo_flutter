@@ -1,6 +1,7 @@
 // lib/features/auth/screens/login_screen.dart
 
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -36,6 +37,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _requestPermissions() async {
+    if (kIsWeb) return;
     var status = await Permission.notification.status;
     if (status.isDenied) {
       await Permission.notification.request();
@@ -124,9 +126,9 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (mounted) {
-        if (response.statusCode == 200) {
+        try {
           final data = json.decode(response.body);
-          if (data['success'] == true) {
+          if (response.statusCode == 200 && data['success'] == true) {
             final user = User.fromJson(data['user']);
             final prefs = await SharedPreferences.getInstance();
             if (_savePassword) {
@@ -134,15 +136,18 @@ class _LoginScreenState extends State<LoginScreen> {
             } else {
               await prefs.remove('saved_kode');
             }
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => MenuScreen(user: user)),
-            );
+            if (mounted) {
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(builder: (context) => MenuScreen(user: user)),
+              );
+            }
           } else {
-            _showErrorSnackbar(data['message'] ?? 'Terjadi kesalahan');
+            _showErrorSnackbar(
+                data['message'] ?? 'Login gagal (${response.statusCode})');
           }
-        } else {
-          _showErrorSnackbar('Gagal terhubung ke server.');
+        } catch (_) {
+          _showErrorSnackbar('Gagal terhubung ke server (${response.statusCode})');
         }
       }
     } catch (e) {

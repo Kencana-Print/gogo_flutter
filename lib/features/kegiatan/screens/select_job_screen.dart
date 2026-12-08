@@ -84,7 +84,7 @@ class _SelectJobScreenState extends State<SelectJobScreen> {
     }
 
     if (_jobList.isEmpty) {
-      return EmptyStateWidget(
+      return const EmptyStateWidget(
         lottieAsset: 'assets/animations/empty_animation.json',
         title: 'Data Tidak Ditemukan',
         message: 'Tidak ada pekerjaan yang cocok dengan pencarian Anda.',

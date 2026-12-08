@@ -2,7 +2,7 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -35,7 +35,8 @@ class _CheckOutFormScreenState extends State<CheckOutFormScreen> {
   final _keteranganController = TextEditingController();
   final _statusController = TextEditingController();
   final _penerimaController = TextEditingController(); // <-- [BARU] Controller untuk Penerima
-  File? _imageFile;
+  XFile? _pickedFile;
+  Uint8List? _imageBytes;
 
   @override
   void initState() {
@@ -94,8 +95,10 @@ class _CheckOutFormScreenState extends State<CheckOutFormScreen> {
     final pickedFile =
         await picker.pickImage(source: source, imageQuality: 50, maxWidth: 800);
     if (pickedFile != null) {
+      final bytes = await pickedFile.readAsBytes();
       setState(() {
-        _imageFile = File(pickedFile.path);
+        _pickedFile = pickedFile;
+        _imageBytes = bytes;
       });
     }
   }
@@ -116,9 +119,13 @@ class _CheckOutFormScreenState extends State<CheckOutFormScreen> {
       request.fields['standby'] = _selectedStandby ?? '';
       request.fields['penerima'] = _penerimaController.text; // <-- [BARU] Kirim data penerima
 
-      if (_imageFile != null) {
+      if (_pickedFile != null && _imageBytes != null) {
         request.files.add(
-          await http.MultipartFile.fromPath('foto', _imageFile!.path),
+          http.MultipartFile.fromBytes(
+            'foto',
+            _imageBytes!,
+            filename: _pickedFile!.name,
+          ),
         );
       }
 
@@ -126,21 +133,25 @@ class _CheckOutFormScreenState extends State<CheckOutFormScreen> {
       final response = await http.Response.fromStream(streamedResponse);
 
       if (mounted) {
-        if (response.statusCode == 200) {
-          final data = json.decode(response.body);
-          if (data['success'] == true) {
-            Navigator.of(context).popUntil((route) => route.isFirst);
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Check Out berhasil!')),
-            );
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Gagal: ${data['message']}')),
-            );
-          }
+        // Server mengirim pesan JSON juga untuk 400/404/409
+        Map<String, dynamic>? data;
+        try {
+          data = json.decode(response.body) as Map<String, dynamic>;
+        } catch (_) {}
+
+        if (response.statusCode == 200 && data?['success'] == true) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Check Out berhasil!')),
+          );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Server error: ${response.statusCode}')),
+            SnackBar(
+              content: Text(data?['message'] != null
+                  ? 'Gagal: ${data!['message']}'
+                  : 'Server error: ${response.statusCode}'),
+              backgroundColor: Colors.red,
+            ),
           );
         }
       }
@@ -216,14 +227,6 @@ class _CheckOutFormScreenState extends State<CheckOutFormScreen> {
                     validator: (v) => v!.isEmpty ? 'Nama penerima tidak boleh kosong' : null,
                   ),
                   const SizedBox(height: 16),
-
-                  TextFormField(
-                    controller: _keteranganController,
-                    decoration: const InputDecoration(
-                        labelText: 'Note', border: OutlineInputBorder()),
-                    maxLines: 4,
-                  ),
-                  const SizedBox(height: 16),
                   const Text('Image',
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
@@ -234,8 +237,8 @@ class _CheckOutFormScreenState extends State<CheckOutFormScreen> {
                       border: Border.all(color: Colors.grey),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: _imageFile != null
-                        ? Image.file(_imageFile!, fit: BoxFit.cover)
+                    child: _imageBytes != null
+                        ? Image.memory(_imageBytes!, fit: BoxFit.cover)
                         : const Center(
                             child: Icon(Icons.camera_alt,
                                 size: 40, color: Colors.grey),

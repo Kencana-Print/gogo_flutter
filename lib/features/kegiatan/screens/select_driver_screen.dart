@@ -82,7 +82,7 @@ class _SelectDriverScreenState extends State<SelectDriverScreen> {
       );
     }
     if (_driverList.isEmpty) {
-      return EmptyStateWidget(
+      return const EmptyStateWidget(
         lottieAsset: 'assets/animations/empty_animation.json',
         title: 'Driver Tidak Ditemukan',
         message: 'Tidak ada driver yang cocok dengan pencarian Anda.',

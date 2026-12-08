@@ -96,7 +96,7 @@ class _KegiatanDetailScreenState extends State<KegiatanDetailScreen> {
             point: position,
             child: Tooltip(
               message: detail.customer,
-              child: Icon(Icons.location_pin, color: Colors.red, size: 40.0),
+              child: const Icon(Icons.location_pin, color: Colors.red, size: 40.0),
             ),
           ),
         );

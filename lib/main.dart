@@ -1,5 +1,6 @@
 // lib/main.dart
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:gogo_flutter/core/providers/theme_provider.dart';
 import 'package:gogo_flutter/core/services/notification_service.dart';
@@ -13,7 +14,9 @@ final NotificationService notificationService = NotificationService();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  await notificationService.init();
+  if (!kIsWeb) {
+    await notificationService.init();
+  }
   
   final prefs = await SharedPreferences.getInstance();
   final isDarkMode = prefs.getBool('isDarkMode') ?? false;

@@ -1,8 +1,7 @@
 // lib/features/update_info/screens/update_info_form_screen.dart
 
 import 'dart:convert';
-import 'dart:io';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -43,8 +42,8 @@ class _UpdateInfoFormScreenState extends State<UpdateInfoFormScreen> {
   String? _selectedStatus;
 
   // Data
-  File? _imageFile;
-  XFile? _webImageFile;
+  XFile? _pickedFile;
+  Uint8List? _imageBytes;
 
   @override
   void initState() {
@@ -65,17 +64,14 @@ class _UpdateInfoFormScreenState extends State<UpdateInfoFormScreen> {
     super.dispose();
   }
 
-  // ... (fungsi _pickImage dan _getCurrentLocation tidak berubah, jadi saya salin saja)
   Future<void> _pickImage(ImageSource source) async {
     final picker = ImagePicker();
     final pickedFile = await picker.pickImage(source: source, imageQuality: 50);
     if (pickedFile != null) {
+      final bytes = await pickedFile.readAsBytes();
       setState(() {
-        if (kIsWeb) {
-          _webImageFile = pickedFile;
-        } else {
-          _imageFile = File(pickedFile.path);
-        }
+        _pickedFile = pickedFile;
+        _imageBytes = bytes;
       });
     }
   }
@@ -88,11 +84,13 @@ class _UpdateInfoFormScreenState extends State<UpdateInfoFormScreen> {
     permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied)
+      if (permission == LocationPermission.denied) {
         return Future.error('Location permissions are denied');
+      }
     }
-    if (permission == LocationPermission.deniedForever)
+    if (permission == LocationPermission.deniedForever) {
       return Future.error('Location permissions are permanently denied.');
+    }
     Position position = await Geolocator.getCurrentPosition();
     setState(() {
       _latitudeController.text = position.latitude.toString();
@@ -102,7 +100,7 @@ class _UpdateInfoFormScreenState extends State<UpdateInfoFormScreen> {
 
   Future<void> _submitUpdate() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_imageFile == null && _webImageFile == null) {
+    if (_imageBytes == null || _pickedFile == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Silakan ambil foto terlebih dahulu.')),
       );
@@ -121,14 +119,13 @@ class _UpdateInfoFormScreenState extends State<UpdateInfoFormScreen> {
       request.fields['longitude'] = _longitudeController.text;
       request.fields['status'] = _selectedStatus!;
 
-      if (!kIsWeb && _imageFile != null) {
-        request.files
-            .add(await http.MultipartFile.fromPath('foto', _imageFile!.path));
-      } else if (kIsWeb && _webImageFile != null) {
-        final bytes = await _webImageFile!.readAsBytes();
-        request.files.add(http.MultipartFile.fromBytes('foto', bytes,
-            filename: _webImageFile!.name));
-      }
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'foto',
+          _imageBytes!,
+          filename: _pickedFile!.name,
+        ),
+      );
 
       var response = await request.send();
       var responseBody = await response.stream.bytesToString();
@@ -238,10 +235,8 @@ class _UpdateInfoFormScreenState extends State<UpdateInfoFormScreen> {
                 border: Border.all(color: Colors.grey),
                 borderRadius: BorderRadius.circular(4),
               ),
-              child: (_imageFile != null || _webImageFile != null)
-                  ? (kIsWeb
-                      ? Image.network(_webImageFile!.path, fit: BoxFit.cover)
-                      : Image.file(_imageFile!, fit: BoxFit.cover))
+              child: _imageBytes != null
+                  ? Image.memory(_imageBytes!, fit: BoxFit.cover)
                   : const Center(child: Text('Belum ada gambar')),
             ),
             Row(

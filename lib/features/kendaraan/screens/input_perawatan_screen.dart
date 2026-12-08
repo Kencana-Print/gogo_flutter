@@ -55,7 +55,7 @@ class _InputPerawatanScreenState extends State<InputPerawatanScreen> {
   final _bengkelController = TextEditingController();
   final _biayaController = TextEditingController();
   final _noteController = TextEditingController();
-  DateTime _tanggal = DateTime.now();
+  final DateTime _tanggal = DateTime.now();
 
   List<Map<String, dynamic>> _jenisPerawatanOptions = [];
   int? _selectedJenisPerawatanId;
@@ -164,7 +164,7 @@ class _InputPerawatanScreenState extends State<InputPerawatanScreen> {
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<int>(
-                    value: _selectedJenisPerawatanId,
+                    initialValue: _selectedJenisPerawatanId,
                     decoration: const InputDecoration(
                         labelText: 'Jenis Perawatan',
                         border: OutlineInputBorder()),

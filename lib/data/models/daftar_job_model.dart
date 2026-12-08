@@ -12,6 +12,7 @@ class DaftarJob {
   final String tglKerja;
   final String? pengambilan;
   final String? pic;
+  final String noteDriver; // pd_notedriver: keterangan status dari driver
 
   DaftarJob({
     required this.nomor,
@@ -25,6 +26,7 @@ class DaftarJob {
     required this.tglKerja,
     this.pengambilan,
     this.pic,
+    this.noteDriver = '',
   });
 
   factory DaftarJob.fromJson(Map<String, dynamic> json) {
@@ -40,6 +42,7 @@ class DaftarJob {
       tglKerja: json['pd_tglKerja'] ?? '',
       pengambilan: json['pd_pengambilan'],
       pic: json['pd_pic'],
+      noteDriver: json['pd_notedriver'] ?? '',
     );
   }
 }
