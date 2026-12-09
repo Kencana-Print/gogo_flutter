@@ -256,7 +256,7 @@ class _UpdateStatusScreenState extends State<UpdateStatusScreen> {
                         job.jamKerja),
                     _infoRow(
                       Icons.sticky_note_2_outlined,
-                      'Keterangan',
+                      'Keterangan Driver',
                       job.noteDriver.isEmpty ? '-' : job.noteDriver,
                       highlight: job.noteDriver.isNotEmpty,
                     ),
