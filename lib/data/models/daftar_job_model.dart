@@ -13,6 +13,8 @@ class DaftarJob {
   final String? pengambilan;
   final String? pic;
   final String noteDriver; // pd_notedriver: keterangan status dari driver
+  final String noteDriverTime; // pd_notedriver_time (dd-mm-yyyy HH:mm:ss), '' jika NULL
+  final String photo; // pd_foto: nama file foto keterangan terbaru, '' jika belum ada
 
   DaftarJob({
     required this.nomor,
@@ -27,6 +29,8 @@ class DaftarJob {
     this.pengambilan,
     this.pic,
     this.noteDriver = '',
+    this.noteDriverTime = '',
+    this.photo = '',
   });
 
   factory DaftarJob.fromJson(Map<String, dynamic> json) {
@@ -43,6 +47,8 @@ class DaftarJob {
       pengambilan: json['pd_pengambilan'],
       pic: json['pd_pic'],
       noteDriver: json['pd_notedriver'] ?? '',
+      noteDriverTime: json['pd_notedriver_time'] ?? '',
+      photo: json['pd_foto'] ?? '',
     );
   }
 }
